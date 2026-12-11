@@ -3,7 +3,6 @@ package com.subbu.dashdeck
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -61,9 +60,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 private val Blue = Color(0xFF6F9BFF)
 private val Muted = Color(0xFF9AA1A8)
@@ -82,30 +78,26 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SpikeScreen(activity: Activity) {
     val ctx = LocalContext.current
-    val prefs = remember { ctx.getSharedPreferences("spike", Context.MODE_PRIVATE) }
     val apps = remember { loadApps(ctx) }
     val labels = remember(apps) { apps.associate { it.pkg to it.label } }
-    val slots = remember {
-        val d = defaultSlots(apps)
-        mutableStateListOf<String>().apply { for (i in 0 until 4) add(prefs.getString("slot$i", null) ?: d[i]) }
-    }
-    var layoutId by remember { mutableStateOf(prefs.getString("layout", "three") ?: "three") }
-    var strategy by remember {
-        mutableStateOf(runCatching { Strategy.valueOf(prefs.getString("strategy", "BOUNDS")!!) }.getOrDefault(Strategy.BOUNDS))
-    }
-    var clearTask by remember { mutableStateOf(false) }
-    var stagger by remember { mutableStateOf(false) }
+    val slots = remember { mutableStateListOf<String>().apply { addAll(Deck.slots(ctx)) } }
+    var layoutId by remember { mutableStateOf(Deck.layout(ctx).id) }
+    var strategy by remember { mutableStateOf(Deck.strategy(ctx)) }
+    var clearTask by remember { mutableStateOf(Deck.clearTask(ctx)) }
+    var stagger by remember { mutableStateOf(Deck.stagger(ctx)) }
     var tick by remember { mutableIntStateOf(0) }
-    val log = remember { mutableStateListOf<String>() }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
+    val log = DeckLog.lines
+    // The floating controls can change slots and layout while this screen is hidden: reload on return.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        tick++
+        val fresh = Deck.slots(ctx)
+        for (i in fresh.indices) if (slots[i] != fresh[i]) slots[i] = fresh[i]
+        layoutId = Deck.layout(ctx).id
+    }
 
     val layout = LAYOUTS.firstOrNull { it.id == layoutId } ?: LAYOUTS[3]
     val info = remember(tick) { deviceReport(activity) }
-    val time = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
-    fun addLog(s: String) {
-        log.add(0, "${time.format(Date())} $s")
-        if (log.size > 200) log.removeAt(log.lastIndex)
-    }
+    fun addLog(s: String) = DeckLog.add(s)
 
     fun open(intent: Intent) = try {
         activity.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -116,7 +108,7 @@ private fun SpikeScreen(activity: Activity) {
     fun report(): String = buildString {
         appendLine("DashDeck spike report · developed by Subrahmanyam")
         info.forEach { (k, v) -> appendLine("$k: $v") }
-        appendLine("Slots: " + slots.take(layout.slots.size).joinToString { labels[it] ?: it })
+        appendLine("Slots: " + slots.take(layout.count).joinToString { labels[it] ?: it })
         appendLine("--- log (newest first) ---")
         log.forEach { appendLine(it) }
     }
@@ -195,7 +187,7 @@ private fun SpikeScreen(activity: Activity) {
                 LAYOUTS.forEach { l ->
                     FilterChip(
                         selected = l.id == layoutId,
-                        onClick = { layoutId = l.id; prefs.edit().putString("layout", l.id).apply() },
+                        onClick = { layoutId = l.id; Deck.setLayout(ctx, l.id) },
                         label = { Text(l.name) },
                         leadingIcon = { LayoutThumb(l, Modifier.size(width = 32.dp, height = 20.dp)) },
                     )
@@ -203,10 +195,10 @@ private fun SpikeScreen(activity: Activity) {
             }
 
             Text("2 · App in each slot", fontWeight = FontWeight.SemiBold)
-            layout.slots.indices.forEach { i ->
+            (0 until layout.count).forEach { i ->
                 SlotPicker(i, slots[i], apps, labels) { pkg ->
                     slots[i] = pkg
-                    prefs.edit().putString("slot$i", pkg).apply()
+                    Deck.setSlot(ctx, i, pkg)
                 }
             }
 
@@ -221,25 +213,46 @@ private fun SpikeScreen(activity: Activity) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(s.label, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                         Switch(checked = sel, onCheckedChange = {
-                            strategy = s; prefs.edit().putString("strategy", s.name).apply()
+                            strategy = s; Deck.setStrategy(ctx, s)
                         })
                     }
                     Text(s.help, fontSize = 12.sp, color = Muted)
                 }
             }
 
-            OptionRow("Restart each app's task (clears its screen, but moves an already-open app)", clearTask) { clearTask = it }
-            OptionRow("Stagger launches by 700 ms (needs overlay permission)", stagger) { stagger = it }
+            OptionRow("Restart each app's task (clears its screen, but moves an already-open app)", clearTask) { clearTask = it; Deck.setClearTask(ctx, it) }
+            OptionRow("Stagger launches by 700 ms (needs overlay permission)", stagger) { stagger = it; Deck.setStagger(ctx, it) }
 
             Button(
                 onClick = {
                     WindowLauncher.run(
-                        activity, layout, slots.toList(), strategy, clearTask,
+                        activity, layout, Deck.ratio(ctx, layout), slots.toList(), strategy, clearTask,
                         if (stagger) 700L else 0L, ::addLog,
                     )
+                    // Floating controls let you close, swap and resize tiles without coming back here.
+                    ControlService.start(ctx)
                 },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             ) { Text("Run test", fontSize = 18.sp) }
+
+            Text("Floating controls", fontWeight = FontWeight.SemiBold)
+            Text(
+                "A small ◫ button stays on top of the tiled apps. Tap it to close a tile, swap the app in one tile, " +
+                    "move the main split by 5%, change layout or re-tile everything. Needs \"Overlay permission\". " +
+                    "It starts by itself with Run test.",
+                fontSize = 12.sp, color = Muted,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    if (Settings.canDrawOverlays(ctx)) {
+                        ControlService.start(ctx)
+                    } else {
+                        Toast.makeText(ctx, "Allow DashDeck to display over other apps first.", Toast.LENGTH_LONG).show()
+                        open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
+                    }
+                }) { Text("Show floating controls") }
+                OutlinedButton(onClick = { ControlService.stop(ctx) }) { Text("Hide them") }
+            }
 
             Text("4 · What did you see?", fontWeight = FontWeight.SemiBold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -295,7 +308,7 @@ private fun OptionRow(text: String, checked: Boolean, onChange: (Boolean) -> Uni
 private fun LayoutThumb(l: SpikeLayout, modifier: Modifier) {
     Canvas(modifier) {
         val g = 1.5f
-        l.slots.forEachIndexed { i, f ->
+        l.fracs(l.defaultRatio).forEachIndexed { i, f ->
             drawRect(
                 color = if (i == 0) Blue else Muted,
                 topLeft = Offset(f.l * size.width + g, f.t * size.height + g),

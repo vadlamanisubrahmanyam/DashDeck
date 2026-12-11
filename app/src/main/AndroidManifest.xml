@@ -4,6 +4,11 @@
     <!-- Lets the spike start apps one after another while it is in the background. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- Floating controls run as a foreground service so they survive while other apps are on screen. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Android 11+ package visibility: see every app that has a launcher icon. -->
     <queries>
         <intent>
@@ -27,5 +32,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Fills a closed tile; each one runs in its own task so it can sit in any slot. -->
+        <activity
+            android:name=".TileActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="Empty tile"
+            android:taskAffinity="com.subbu.dashdeck.tile" />
+
+        <service
+            android:name=".ControlService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Floating window-layout controls shown over other apps" />
+        </service>
     </application>
 </manifest>

@@ -19,6 +19,24 @@ Product brief and wireframes: https://claude.ai/artifact/2A6xWrZRQEj5SzTfx5hxGJ
 
 Layouts: 50/50, 70/30, stacked, map + 2 stacked, three columns, 2 × 2.
 
+## Floating controls (no need to go back to the main screen)
+
+After **Run test**, a small blue **◫** button floats over the tiled apps (drag it up or down).
+Tap it for a panel:
+
+- **Layout:** switch between 50/50, 70/30, Stack, 1+2, 3 col and 2x2. Every tile is placed again.
+- **Main split ◀ 5% / 5% ▶:** moves the main divider (25% to 80%) and re-tiles.
+- **Each tile:** **Swap** picks a different app for just that tile. **Front** brings that tile's app back
+  to its place. **✕** closes the tile.
+- **Re-tile all**, **Open DashDeck**, **Hide**, **Stop floating controls**.
+
+About **✕ close:** Android doesn't let one app close another app's window. DashDeck covers the tile
+with its own *empty tile*, which has **+ Add app** to fill it again. The closed app stays in Recents.
+In freeform mode, each window's own title bar also has One UI's close button.
+
+The floating controls need **Overlay permission** ("Display over other apps"). A notification shows
+while they are on; its **Stop** button turns them off.
+
 The left side of the app shows what the tablet reports: One UI version, whether the freeform
 feature and settings are on, screen size and the overlay permission.
 
@@ -42,7 +60,9 @@ feature and settings are on, screen size and the overlay permission.
 5. Run *Map + 2 stacked* and *2 × 2 grid* with both freeform methods. Try again with
    **Stagger launches** on (allow *Overlay permission* first) and with **Restart each app's task** on.
    Record each result.
-6. Tap **Copy report** and paste it to Claude. That decides how the real app is built.
+6. Use the **◫** floating button to swap one tile, close one, and nudge the split. Note whether
+   apps that are already open move to their new place (if not, try again with **Restart each app's task** on).
+7. Tap **Copy report** and paste it to Claude. That decides how the real app is built.
 
 Notes: the restart option clears the app's current screen (e.g. an active Maps route). Swipe the test
 apps away between runs for clean results.
