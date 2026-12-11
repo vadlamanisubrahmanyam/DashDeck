@@ -20,6 +20,12 @@ val C_DANGER = 0xFF7A2A26.toInt()
 val C_TEXT = 0xFFE8EAEC.toInt()
 val C_MUTED = 0xFF9AA1A8.toInt()
 
+/** Applies or clears FLAG_KEEP_SCREEN_ON on an activity window, following the setting. */
+fun android.app.Activity.applyKeepScreenOn() {
+    val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+    if (Deck.keepScreenOn(this)) window.addFlags(flag) else window.clearFlags(flag)
+}
+
 fun Context.dp(v: Int): Int = (v * resources.displayMetrics.density).roundToInt()
 
 fun Context.rounded(color: Int, radiusDp: Int) = GradientDrawable().apply {

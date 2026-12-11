@@ -19,6 +19,7 @@ class TileActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyKeepScreenOn()
         slot = intent.getIntExtra(EXTRA_SLOT, 0)
         showEmpty()
     }

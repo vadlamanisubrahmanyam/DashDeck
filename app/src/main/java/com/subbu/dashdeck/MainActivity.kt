@@ -67,6 +67,7 @@ private val Muted = Color(0xFF9AA1A8)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyKeepScreenOn()
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Blue)) {
                 Surface(Modifier.fillMaxSize(), color = Color(0xFF15181B)) { SpikeScreen(this) }
@@ -85,6 +86,7 @@ private fun SpikeScreen(activity: Activity) {
     var strategy by remember { mutableStateOf(Deck.strategy(ctx)) }
     var clearTask by remember { mutableStateOf(Deck.clearTask(ctx)) }
     var stagger by remember { mutableStateOf(Deck.stagger(ctx)) }
+    var keepOn by remember { mutableStateOf(Deck.keepScreenOn(ctx)) }
     var tick by remember { mutableIntStateOf(0) }
     val log = DeckLog.lines
     // The floating controls can change slots and layout while this screen is hidden: reload on return.
@@ -93,6 +95,8 @@ private fun SpikeScreen(activity: Activity) {
         val fresh = Deck.slots(ctx)
         for (i in fresh.indices) if (slots[i] != fresh[i]) slots[i] = fresh[i]
         layoutId = Deck.layout(ctx).id
+        keepOn = Deck.keepScreenOn(ctx)
+        activity.applyKeepScreenOn()
     }
 
     val layout = LAYOUTS.firstOrNull { it.id == layoutId } ?: LAYOUTS[3]
@@ -221,6 +225,12 @@ private fun SpikeScreen(activity: Activity) {
             }
 
             OptionRow("Restart each app's task (clears its screen, but moves an already-open app)", clearTask) { clearTask = it; Deck.setClearTask(ctx, it) }
+            OptionRow("Keep screen on (never sleep while DashDeck or its ◫ button is showing)", keepOn) {
+                keepOn = it
+                Deck.setKeepScreenOn(ctx, it)
+                activity.applyKeepScreenOn()
+                ControlService.refreshKeepScreenOn(ctx)
+            }
             OptionRow("Stagger launches by 700 ms (needs overlay permission)", stagger) { stagger = it; Deck.setStagger(ctx, it) }
 
             Button(

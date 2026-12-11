@@ -45,6 +45,10 @@ object Deck {
     fun stagger(ctx: Context) = p(ctx).getBoolean("stagger", false)
     fun setStagger(ctx: Context, v: Boolean) = p(ctx).edit().putBoolean("stagger", v).apply()
 
+    /** Keep the tablet awake while DashDeck or its floating button is on screen. On by default. */
+    fun keepScreenOn(ctx: Context) = p(ctx).getBoolean("keepScreenOn", true)
+    fun setKeepScreenOn(ctx: Context, v: Boolean) = p(ctx).edit().putBoolean("keepScreenOn", v).apply()
+
     fun bubbleY(ctx: Context, def: Int) = p(ctx).getInt("bubbleY", def)
     fun setBubbleY(ctx: Context, y: Int) = p(ctx).edit().putInt("bubbleY", y).apply()
 

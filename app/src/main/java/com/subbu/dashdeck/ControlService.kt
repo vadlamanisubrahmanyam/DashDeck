@@ -38,6 +38,15 @@ class ControlService : Service() {
             ctx.startForegroundService(Intent(ctx, ControlService::class.java))
         }
 
+        private const val ACTION_KEEP_ON = "com.subbu.dashdeck.KEEP_ON_CHANGED"
+
+        /** Tells a running service to re-read the keep-screen-on setting. Does nothing if it isn't running. */
+        fun refreshKeepScreenOn(ctx: Context) {
+            if (running) ctx.startService(Intent(ctx, ControlService::class.java).setAction(ACTION_KEEP_ON))
+        }
+
+        @Volatile private var running = false
+
         fun stop(ctx: Context) {
             ctx.stopService(Intent(ctx, ControlService::class.java))
         }
@@ -55,17 +64,22 @@ class ControlService : Service() {
     override fun onCreate() {
         super.onCreate()
         wm = getSystemService(WindowManager::class.java)
+        running = true
         goForeground()
         showBubble()
         DeckLog.add("Floating controls on")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) stopSelf()
+        when (intent?.action) {
+            ACTION_STOP -> stopSelf()
+            ACTION_KEEP_ON -> applyKeepOnToBubble()
+        }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        running = false
         removeSafely(panel)
         removeSafely(bubble)
         panel = null
@@ -108,6 +122,23 @@ class ControlService : Service() {
 
     // ---- bubble ----
 
+    /**
+     * The bubble is always on screen above the tiled apps, so its window carries
+     * FLAG_KEEP_SCREEN_ON: the tablet stays awake whatever apps are in the tiles.
+     */
+    private fun keepOnFlags(lp: WindowManager.LayoutParams) {
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        lp.flags = if (Deck.keepScreenOn(this)) lp.flags or flag else lp.flags and flag.inv()
+    }
+
+    private fun applyKeepOnToBubble() {
+        val b = bubble ?: return
+        val lp = b.layoutParams as WindowManager.LayoutParams
+        keepOnFlags(lp)
+        runCatching { wm.updateViewLayout(b, lp) }
+        DeckLog.add("Keep screen on: ${Deck.keepScreenOn(this)}")
+    }
+
     private fun overlayParams(w: Int, h: Int) = WindowManager.LayoutParams(
         w, h,
         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -128,6 +159,7 @@ class ControlService : Service() {
             x = dp(8)
             y = Deck.bubbleY(this@ControlService, dp(120))
         }
+        keepOnFlags(lp)
         var downY = 0f
         var startY = 0
         var moved = false
@@ -251,6 +283,12 @@ class ControlService : Service() {
             },
             pill("Hide") { closePanel() },
         ))
+        val keepOn = Deck.keepScreenOn(this)
+        col.addView(pill(if (keepOn) "Screen always on: ON" else "Screen always on: OFF", if (keepOn) C_ON else C_BTN) {
+            Deck.setKeepScreenOn(this, !keepOn)
+            applyKeepOnToBubble()
+            renderPanel()
+        }, matchWidth())
         col.addView(pill("Stop floating controls", C_DANGER) { stopSelf() }, matchWidth())
         return col
     }

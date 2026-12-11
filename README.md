@@ -34,6 +34,14 @@ About **✕ close:** Android doesn't let one app close another app's window. Das
 with its own *empty tile*, which has **+ Add app** to fill it again. The closed app stays in Recents.
 In freeform mode, each window's own title bar also has One UI's close button.
 
+## Screen always on
+
+On by default, so the tablet never sleeps while you drive. It works while DashDeck's main screen,
+an empty tile, or the floating **◫** button is showing. Because the ◫ button sits above the tiled
+apps, the screen stays awake whatever apps are in the tiles. Turn it off with the *Keep screen on*
+switch on the main screen or the *Screen always on* button in the floating panel. If you stop the
+floating controls and leave DashDeck, the tablet's normal sleep timeout applies again.
+
 The floating controls need **Overlay permission** ("Display over other apps"). A notification shows
 while they are on; its **Stop** button turns them off.
 
