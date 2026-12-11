@@ -62,15 +62,35 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 
 private val Blue = Color(0xFF6F9BFF)
-private val Muted = Color(0xFF9AA1A8)
+private val Muted = Color(0xFFB4BBC2)
+private val Ink = Color(0xFFF2F4F6)
+private val Bg = Color(0xFF15181B)
+
+/** Dark scheme where every "on" colour is white, so no text can fall back to black. */
+private val DeckColors = darkColorScheme(
+    primary = Blue,
+    onPrimary = Color.White,
+    background = Bg,
+    onBackground = Ink,
+    surface = Bg,
+    onSurface = Ink,
+    surfaceVariant = Color(0xFF22272C),
+    onSurfaceVariant = Ink,
+    surfaceContainer = Color(0xFF22272C),
+    surfaceContainerHigh = Color(0xFF262B30),
+    surfaceContainerHighest = Color(0xFF2B3035),
+    secondaryContainer = Color(0xFF2C4EA8),
+    onSecondaryContainer = Color.White,
+    outline = Color(0xFF5D6772),
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyKeepScreenOn()
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Blue)) {
-                Surface(Modifier.fillMaxSize(), color = Color(0xFF15181B)) { SpikeScreen(this) }
+            MaterialTheme(colorScheme = DeckColors) {
+                Surface(Modifier.fillMaxSize(), color = Bg, contentColor = Ink) { SpikeScreen(this) }
             }
         }
     }
@@ -123,8 +143,32 @@ private fun SpikeScreen(activity: Activity) {
             Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("DashDeck spike", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("DashDeck spike", fontSize = 26.sp, color = Ink, fontWeight = FontWeight.Bold)
             Text("Developed by Subrahmanyam", color = Blue, fontSize = 13.sp)
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(if (keepOn) Color(0xFF1E2A47) else Color(0xFF22272C), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (keepOn) "Screen always on: ON" else "Screen always on: OFF",
+                        fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Ink,
+                    )
+                    Text(
+                        if (keepOn) "The tablet won't sleep while DashDeck or its ◫ button is showing."
+                        else "The tablet sleeps after its normal screen timeout.",
+                        fontSize = 13.sp, color = Muted,
+                    )
+                }
+                Switch(checked = keepOn, onCheckedChange = {
+                    keepOn = it
+                    Deck.setKeepScreenOn(ctx, it)
+                    activity.applyKeepScreenOn()
+                    ControlService.refreshKeepScreenOn(ctx)
+                })
+            }
             Text(
                 "Tests whether this tablet lets an app place other apps side by side, stacked or in a grid. " +
                     "Pick a layout and apps, tap Run test, then record what you saw.",
@@ -132,18 +176,18 @@ private fun SpikeScreen(activity: Activity) {
             )
             Card {
                 Column(Modifier.padding(12.dp)) {
-                    Text("This tablet", fontWeight = FontWeight.SemiBold)
+                    Text("This tablet", color = Ink, fontWeight = FontWeight.SemiBold)
                     info.forEach { (k, v) ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                             Text(k, color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                            Text(v, fontSize = 13.sp, modifier = Modifier.weight(1.2f))
+                            Text(v, fontSize = 13.sp, color = Ink, modifier = Modifier.weight(1.2f))
                         }
                     }
                 }
             }
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Setup for 3 and 4 tiles", fontWeight = FontWeight.SemiBold)
+                    Text("Setup for 3 and 4 tiles", color = Ink, fontWeight = FontWeight.SemiBold)
                     Text(
                         "1. Settings › About tablet › Software information › tap Build number 7 times.\n" +
                             "2. Developer options › turn on \"Enable freeform windows\" and \"Force activities to be resizable\".\n" +
@@ -165,7 +209,7 @@ private fun SpikeScreen(activity: Activity) {
             Card {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Results log", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text("Results log", color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         TextButton(onClick = {
                             val cm = ctx.getSystemService(ClipboardManager::class.java)
                             cm.setPrimaryClip(ClipData.newPlainText("DashDeck report", report()))
@@ -186,7 +230,7 @@ private fun SpikeScreen(activity: Activity) {
             Modifier.weight(1.15f).fillMaxHeight().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("1 · Layout", fontWeight = FontWeight.SemiBold)
+            Text("1 · Layout", color = Ink, fontWeight = FontWeight.SemiBold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LAYOUTS.forEach { l ->
                     FilterChip(
@@ -198,7 +242,7 @@ private fun SpikeScreen(activity: Activity) {
                 }
             }
 
-            Text("2 · App in each slot", fontWeight = FontWeight.SemiBold)
+            Text("2 · App in each slot", color = Ink, fontWeight = FontWeight.SemiBold)
             (0 until layout.count).forEach { i ->
                 SlotPicker(i, slots[i], apps, labels) { pkg ->
                     slots[i] = pkg
@@ -206,7 +250,7 @@ private fun SpikeScreen(activity: Activity) {
                 }
             }
 
-            Text("3 · Method", fontWeight = FontWeight.SemiBold)
+            Text("3 · Method", color = Ink, fontWeight = FontWeight.SemiBold)
             Strategy.entries.forEach { s ->
                 val sel = s == strategy
                 Column(
@@ -215,7 +259,7 @@ private fun SpikeScreen(activity: Activity) {
                         .padding(10.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(s.label, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        Text(s.label, fontWeight = FontWeight.Medium, color = Ink, modifier = Modifier.weight(1f))
                         Switch(checked = sel, onCheckedChange = {
                             strategy = s; Deck.setStrategy(ctx, s)
                         })
@@ -225,12 +269,6 @@ private fun SpikeScreen(activity: Activity) {
             }
 
             OptionRow("Restart each app's task (clears its screen, but moves an already-open app)", clearTask) { clearTask = it; Deck.setClearTask(ctx, it) }
-            OptionRow("Keep screen on (never sleep while DashDeck or its ◫ button is showing)", keepOn) {
-                keepOn = it
-                Deck.setKeepScreenOn(ctx, it)
-                activity.applyKeepScreenOn()
-                ControlService.refreshKeepScreenOn(ctx)
-            }
             OptionRow("Stagger launches by 700 ms (needs overlay permission)", stagger) { stagger = it; Deck.setStagger(ctx, it) }
 
             Button(
@@ -245,7 +283,7 @@ private fun SpikeScreen(activity: Activity) {
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             ) { Text("Run test", fontSize = 18.sp) }
 
-            Text("Floating controls", fontWeight = FontWeight.SemiBold)
+            Text("Floating controls", color = Ink, fontWeight = FontWeight.SemiBold)
             Text(
                 "A small ◫ button stays on top of the tiled apps. Tap it to close a tile, swap the app in one tile, " +
                     "move the main split by 5%, change layout or re-tile everything. Needs \"Overlay permission\". " +
@@ -264,7 +302,7 @@ private fun SpikeScreen(activity: Activity) {
                 OutlinedButton(onClick = { ControlService.stop(ctx) }) { Text("Hide them") }
             }
 
-            Text("4 · What did you see?", fontWeight = FontWeight.SemiBold)
+            Text("4 · What did you see?", color = Ink, fontWeight = FontWeight.SemiBold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     "Tiles in the right places",
@@ -294,12 +332,12 @@ private fun SlotPicker(
     Box {
         OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
             Text("Slot ${index + 1}", color = Muted, modifier = Modifier.width(56.dp))
-            Text(labels[pkg] ?: pkg.ifEmpty { "Choose an app" }, modifier = Modifier.weight(1f))
-            Text("▾")
+            Text(labels[pkg] ?: pkg.ifEmpty { "Choose an app" }, color = Ink, modifier = Modifier.weight(1f))
+            Text("▾", color = Ink)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             apps.forEach { a ->
-                DropdownMenuItem(text = { Text(a.label) }, onClick = { onPick(a.pkg); open = false })
+                DropdownMenuItem(text = { Text(a.label, color = Ink) }, onClick = { onPick(a.pkg); open = false })
             }
         }
     }
@@ -308,7 +346,7 @@ private fun SlotPicker(
 @Composable
 private fun OptionRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Text(text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(text, fontSize = 14.sp, color = Ink, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange)
     }
     HorizontalDivider(color = Color(0xFF2B3035))
