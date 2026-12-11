@@ -1,5 +1,7 @@
 # DashDeck Spike
 
+**Developed by Subrahmanyam**
+
 A small test app for the Samsung Galaxy Tab (Android 12, One UI 4). It answers one question before
 the real DashDeck car app is built: **can an app place other apps on screen side by side, stacked,
 or in a 3- or 4-tile grid?**

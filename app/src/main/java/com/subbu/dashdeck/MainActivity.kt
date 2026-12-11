@@ -114,7 +114,7 @@ private fun SpikeScreen(activity: Activity) {
     }
 
     fun report(): String = buildString {
-        appendLine("DashDeck spike report")
+        appendLine("DashDeck spike report · developed by Subrahmanyam")
         info.forEach { (k, v) -> appendLine("$k: $v") }
         appendLine("Slots: " + slots.take(layout.slots.size).joinToString { labels[it] ?: it })
         appendLine("--- log (newest first) ---")
@@ -128,6 +128,7 @@ private fun SpikeScreen(activity: Activity) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text("DashDeck spike", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Developed by Subrahmanyam", color = Blue, fontSize = 13.sp)
             Text(
                 "Tests whether this tablet lets an app place other apps side by side, stacked or in a grid. " +
                     "Pick a layout and apps, tap Run test, then record what you saw.",
